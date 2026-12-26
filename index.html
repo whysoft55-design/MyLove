@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Посылка для Лауры</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#fbeee6 repeating-linear-gradient(90deg,#f7dfd8 0 28px,transparent 28px 56px);color:#5b1f35;font:17px/1.6 Georgia,serif;text-align:center;padding:calc(20px + env(safe-area-inset-top)) 16px calc(170px + env(safe-area-inset-bottom))}
+main{max-width:420px;margin:auto}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+h1{font-style:italic;font-weight:normal;font-size:27px;line-height:1.3;margin:10px 0 18px}
+section{animation:in .8s both}[hidden]{display:none!important}
+.awning{height:44px;border-radius:14px 14px 0 0;background:repeating-linear-gradient(90deg,#c2355f 0 30px,#fff 30px 60px);box-shadow:0 8px 14px #0002}
+#menu div{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile{background:#fff;border:2px solid #e8a5b8;border-radius:24px;padding:12px;box-shadow:0 8px 0 #e8a5b8;transition:transform .2s}.tile:active{transform:translateY(6px)}
+.tile svg{width:80px;display:block;margin:auto;animation:hop 2s ease-in-out infinite}.tile:nth-child(even) svg{animation-delay:1s}
+.back{background:#c2355f;color:#fff;border:0;border-radius:30px;padding:10px 26px;margin-top:20px}
+canvas{width:100%;aspect-ratio:1;border-radius:200px 200px 24px 24px;background:radial-gradient(#6b1738,#2a0614)}
+.pol{background:#fff;padding:12px 12px 44px;margin:0 auto 26px;width:88%;box-shadow:0 10px 24px #0003;rotate:-3deg;transition:rotate .5s}.pol:nth-child(even){rotate:3deg}.pol img{width:100%;display:block}
+#paper{background:#fffdf7;padding:24px;border-radius:8px;text-align:left;white-space:pre-line;box-shadow:0 10px 30px #0002}
+#env{font-size:110px;background:none;border:0;animation:hop 2s infinite}
+#player{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:420px;margin:auto;display:flex;align-items:center;gap:14px;padding:14px;border-radius:22px;background:linear-gradient(135deg,#7a4327,#4a2415);color:#ffeede;border:3px solid #d9a86c;box-shadow:0 10px 30px #0006;text-align:left;font-size:14px}
+#deck{position:relative;flex:none}
+#disc{width:86px;height:86px;border-radius:50%;background:radial-gradient(circle,transparent 30%,#111 31% 45%,#333 46%,#111 48% 62%,#333 63%,#111 65%),url(photos/6.jpg) center/32px;animation:spin 4s linear infinite paused}
+#arm{position:absolute;right:-6px;top:-2px;width:5px;height:54px;background:#e8e0d5;border-radius:4px;transform-origin:top;rotate:-8deg;transition:rotate .8s}
+.playing #disc{animation-play-state:running}.playing #arm{rotate:32deg}
+#player input{width:100%;accent-color:#ffb3c6}#pp{background:#ffb3c6;border:0;border-radius:50%;width:46px;height:46px;flex:none;color:#4a2415}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes hop{50%{transform:translateY(-8px)}}@keyframes in{from{opacity:0;transform:translateY(24px)}}
+body{background:#000;color:#ffe9ef;overflow-x:hidden}
+canvas{aspect-ratio:4/5;border-radius:0;background:#000}
+#gift{position:relative;width:240px;height:290px;margin:auto;background:none;border:0;display:block}
+#gift>svg{width:120px;position:absolute;left:60px;top:0;animation:hop 1.2s ease-in-out infinite}
+#box,#lid{position:absolute;left:30px;width:180px;background:linear-gradient(90deg,#c2355f 42%,#ffe3a3 43% 57%,#c2355f 58%);border-radius:10px}
+#box{top:165px;height:120px}#lid{left:20px;width:200px;top:130px;height:42px;box-shadow:0 6px 10px #0008;transition:transform 1s,opacity 1s}
+#gift{animation:walk 1.8s ease-out both}#gift.open #lid{transform:translate(150px,-220px) rotate(70deg);opacity:0}
+@keyframes walk{from{transform:translateX(-110vw) rotate(-12deg)}60%{transform:translateX(12px) rotate(5deg)}}
+</style></head><body><main>
+<section id="intro"><h1>Тебе посылка, Лаура</h1><button id="gift" aria-label="Открыть посылку"><i id="box"></i><i id="lid"></i></button><p>Нажми на коробку</p></section>
+<section id="stage" hidden><h1 id="title"></h1><canvas id="c" width="800" height="1000"></canvas><p id="count"></p><div id="s1"></div><div id="paper"></div><button class="back" id="next" hidden></button></section>
+</main>
+<div id="player"><div id="deck"><div id="disc"></div><i id="arm"></i></div><div style="flex:1;min-width:0">Моя любовь к тебе &lt;3<input id="seek" type="range" max="100" value="0" aria-label="Перемотка"><span id="time">0:00 / 1:06</span></div><button id="pp" aria-label="Играть или пауза">▶</button></div>
+<audio id="music" src="music/song.m4a" loop preload="metadata"></audio>
+<script>
+const $=id=>document.getElementById(id), m=$("music");
+const LETTER = `Любимая моя,
+
+я долго думал, как сказать тебе всё, что у меня внутри, и понял: в пару строчек это не поместится.
+
+Я люблю тебя. Не просто красивыми словами, а по-настоящему. Люблю твою улыбку, твой голос, твои глаза, то, как ты смеёшься и даже как ты обижаешься. Люблю тебя весёлой и уставшей, нарядной и домашней. Любой.
+
+Я до сих пор помню дату нашего знакомства. Тогда я ещё не знал, сколько ты будешь для меня значить. А теперь понимаю, что с того дня моя жизнь стала другой.
+
+И я помню дату, когда мы начали встречаться. Для меня это не просто число в календаре. Это день, когда ты стала моей, а я твоим. Он значит для меня очень много, и я храню его в сердце.
+
+Я очень тебя ценю. Ценю твоё терпение, твою заботу, то, что ты рядом, когда мне тяжело. Ценю каждый разговор, каждое объятие и каждую мелочь, которую ты для меня делаешь, даже если я не всегда говорю спасибо.
+
+Я знаю, что не идеальный. Иногда не так скажу, не так сделаю или не покажу, как сильно ты мне дорога. Но внутри это чувство никуда не девается. Оно только растёт.
+
+Я хочу ещё много наших дней. Гулять с тобой, смеяться над глупостями, мириться, строить планы и однажды вспоминать всё это вместе.
+
+Спасибо, что ты есть. Спасибо, что выбрала меня.
+
+Я люблю тебя, ты просто знай.
+
+Навсегда твой ♥`;
+function sprite(){
+  const o=document.createElement("canvas"); o.width=o.height=300;
+  const g=o.getContext("2d");
+  const petal=(px,py,rx,ry,a,col)=>{
+    g.beginPath(); g.ellipse(px,py,rx,ry,a,0,7);
+    const f=g.createRadialGradient(150,145,5,px,py,rx*1.2);
+    f.addColorStop(0,"#66706c"); f.addColorStop(1,col);
+    g.fillStyle=f; g.fill(); g.lineWidth=7; g.strokeStyle="#000"; g.stroke();
+  };
+  for(let i=0;i<6;i++){const a=i*1.047; petal(150+62*Math.cos(a),150+62*Math.sin(a),78,62,a,i%3?"#e4e8f2":"#ffffff");}
+  for(let i=0;i<5;i++){const a=i*1.257+.5; petal(150+36*Math.cos(a),140+36*Math.sin(a),56,40,a+1.57,i%2?"#ffffff":"#ece6da");}
+  for(let i=0;i<5;i++){const a=i*1.9; petal(150+12*Math.cos(a),136+12*Math.sin(a),40-i*6,28-i*4,a,"#fffdf5");}
+  const data=g.getImageData(0,0,300,300).data, text="ятебялюблю";
+  g.clearRect(0,0,300,300); g.font="bold 9px monospace"; let n=0;
+  for(let y=4;y<300;y+=7)for(let px=3;px<300;px+=6){
+    const i=(y*300+px)*4;
+    if(data[i+3]>100&&data[i]>45){g.fillStyle=`rgb(${data[i]},${data[i+1]},${data[i+2]})`; g.fillText(text[n++%text.length],px,y);}
+  }
+  return o;
+}
+const BUNNY='<svg viewBox="0 0 80 90" aria-hidden="true"><g fill="#fff" stroke="#5b1f35" stroke-width="2"><ellipse cx="28" cy="24" rx="9" ry="22"/><ellipse cx="52" cy="24" rx="9" ry="22"/><ellipse cx="40" cy="60" rx="30" ry="26"/></g><circle cx="30" cy="56" r="3"/><circle cx="50" cy="56" r="3"/><circle cx="22" cy="66" r="5" fill="#ffb3c6"/><circle cx="58" cy="66" r="5" fill="#ffb3c6"/><path d="M36 65q4 5 8 0" fill="none" stroke="#5b1f35" stroke-width="2"/></svg>';
+
+const white=sprite(), x=$("c").getContext("2d");
+const clamp=v=>Math.max(0,Math.min(1,v)), ease=v=>1-Math.pow(1-v,3);
+const roses=Array.from({length:101},(_,i)=>{const d=Math.sqrt((i+.5)/101)*310,a=i*2.39996;return{x:400+d*Math.cos(a),y:500+d*Math.sin(a),i};}).sort((a,b)=>a.y-b.y);
+const WORDS=["я тебя люблю","I love you","Te amo","Je t'aime","Ti amo","Ich liebe dich","Seni seviyorum","사랑해","愛してる","Te iubesc","Kocham cię","Jag älskar dig","Anh yêu em","Eu te amo"];
+const words=[];
+x.font="bold 20px sans-serif";
+for(let y=150,n=0;y<860;y+=29){
+  for(let px=30+(y%3)*9;px<770;){
+    const t=WORDS[(n++*5+y)%WORDS.length], w=x.measureText(t).width, u=(px+w/2-400)/320, v=(470-y)/320;
+    if(Math.pow(u*u+v*v-1,3)-u*u*v*v*v<=0){words.push({t,x:px+w/2,y,d:Math.random()*4,c:Math.random()<.07?"#fff":"#e8343f"});px+=w+10;} else px+=14;
+  }
+}
+let start=0, raf, mode=0;
+function frame(now){
+  if(!start)start=now; const t=(now-start)/1000; x.clearRect(0,0,800,1000); x.textAlign="center";
+  if(mode===0){
+    const big=1-clamp((t-2.5)*2);
+    if(big){const s=650*ease(clamp(t/2)); x.globalAlpha=big*clamp(t); x.save(); x.translate(400,500); x.rotate((1-clamp(t/2))*2); x.drawImage(white,-s/2,-s/2,s,s); x.restore(); x.globalAlpha=1;}
+    let n=0;
+    for(const r of roses){
+      const k=ease(clamp((t-2.8-r.i*.06)*1.4)); if(!k)continue; n++;
+      const s=420-285*k;
+      x.save(); x.globalAlpha=clamp(k*2); x.translate(400+(r.x-400)*k,500+(r.y-500)*k); x.rotate(r.i*k+Math.sin(now/1200+r.i)*.08); x.drawImage(white,-s/2,-s/2,s,s); x.restore();
+    }
+    $("count").textContent=n+" из 101 🤍";
+  }else{
+    x.font="bold 20px sans-serif";
+    const beat=1+.025*Math.pow(Math.max(0,Math.sin(now/230)),6);
+    for(const w of words){
+      const k=ease(clamp(t-w.d)); if(!k)continue;
+      x.globalAlpha=k; x.fillStyle=w.c; x.fillText(w.t,400+(w.x-400)*beat,470+(w.y-470)*beat+(1-k)*80);
+    }
+    x.globalAlpha=1;
+  }
+  raf=requestAnimationFrame(frame);
+}
+let step=0, timer;
+const STEPS=[
+  ["Помню, ты говорила любишь белые розочки, это тебе..)","c",0,"Дальше ❤️",10000],
+  ["Моё сердце для тебя","c",1,"Наши фотки 📸",5000],
+  ["Наши фотки","s1",0,"Письмо 💌",2000],
+  ["Тебе письмо","paper",0,"Открыть посылку ещё раз",5000]
+];
+function show(i){
+  step=i; const [title,view,md,label,wait]=STEPS[i];
+  cancelAnimationFrame(raf); clearTimeout(timer);
+  $("intro").hidden=true; $("stage").hidden=false; $("title").textContent=title;
+  $("stage").style.animation="none"; void $("stage").offsetWidth; $("stage").style.animation="";
+  $("c").hidden=view!=="c"; $("count").hidden=i!==0; $("s1").hidden=view!=="s1"; $("paper").hidden=view!=="paper";
+  if(view==="c"){mode=md; start=0; raf=requestAnimationFrame(frame);}
+  $("next").hidden=true; timer=setTimeout(()=>{$("next").textContent=label;$("next").hidden=false;},wait);
+  scrollTo(0,0);
+}
+$("gift").insertAdjacentHTML("afterbegin",BUNNY);
+$("gift").onclick=()=>{ if($("gift").classList.contains("open"))return; play(); $("gift").classList.add("open"); setTimeout(()=>show(0),1100); };
+$("next").onclick=()=>show((step+1)%STEPS.length);
+$("paper").textContent=LETTER;
+for(let i=1;i<=6;i++){const d=document.createElement("div"); d.className="pol"; d.innerHTML=`<img src="photos/${i}.jpg" alt="Наше фото ${i}" loading="lazy">`; $("s1").appendChild(d);}
+const play=()=>m.play().catch(()=>{});
+$("pp").onclick=()=>m.paused?play():m.pause();
+m.onplay=()=>{$("player").classList.add("playing"); $("pp").textContent="❚❚";};
+m.onpause=()=>{$("player").classList.remove("playing"); $("pp").textContent="▶";};
+const f=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+m.ontimeupdate=()=>{const d=m.duration||0; $("time").textContent=f(m.currentTime)+" / "+f(d); $("seek").value=d?m.currentTime/d*100:0;};
+$("seek").oninput=()=>{if(m.duration)m.currentTime=$("seek").value/100*m.duration;};
+</script></body></html>
